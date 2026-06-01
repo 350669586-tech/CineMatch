@@ -1,0 +1,7 @@
+{
+  "name": "cinematch",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve . -p 3000"
+  }
+}

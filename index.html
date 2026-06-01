@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f8f9fa">
+  <title>CineMatch — What to watch tonight?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="main.css">
+</head>
+<body>
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem("cinematch_prefs_v2") || "{}");
+        var mode = saved.colorMode === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-mode", mode);
+      } catch (e) {}
+    })();
+  </script>
+  <div class="setup-banner" id="setupBanner" hidden>
+    <p class="setup-banner-title">Use a web link on your phone</p>
+    <p class="setup-banner-text" id="setupBannerText"></p>
+    <button type="button" class="btn btn-secondary setup-banner-btn" id="setupBannerDismiss">Got it</button>
+  </div>
+
+  <div class="app" data-theme="cinema" data-mode="light">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🎬</span>
+        <h1>CineMatch</h1>
+      </div>
+      <p class="tagline">One pick at a time — no endless scrolling.</p>
+      <button type="button" class="btn-icon settings-toggle" id="settingsToggle" aria-expanded="false" aria-controls="settingsPanel">
+        <span aria-hidden="true">⚙️</span>
+        <span class="sr-only">Open settings</span>
+      </button>
+    </header>
+
+    <aside class="settings-panel" id="settingsPanel" hidden>
+      <h2>Your vibe</h2>
+
+      <fieldset class="setting-group">
+        <legend>Appearance</legend>
+        <div class="theme-options mode-options" role="radiogroup" aria-label="Light or dark mode">
+          <label class="theme-chip">
+            <input type="radio" name="colorMode" value="light" checked>
+            <span>Light</span>
+          </label>
+          <label class="theme-chip">
+            <input type="radio" name="colorMode" value="dark">
+            <span>Dark</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="setting-group">
+        <legend>Color palette</legend>
+        <div class="theme-options" role="radiogroup" aria-label="Color theme">
+          <label class="theme-chip">
+            <input type="radio" name="theme" value="cinema" checked>
+            <span>Cinema</span>
+          </label>
+          <label class="theme-chip">
+            <input type="radio" name="theme" value="neon">
+            <span>Neon</span>
+          </label>
+          <label class="theme-chip">
+            <input type="radio" name="theme" value="cozy">
+            <span>Cozy</span>
+          </label>
+          <label class="theme-chip">
+            <input type="radio" name="theme" value="midnight">
+            <span>Midnight</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="settings-current" id="settingsSummary"></p>
+
+      <button type="button" class="btn btn-secondary" id="changeChoices">Change movie / genre</button>
+      <button type="button" class="btn btn-secondary" id="resetDeck">Shuffle deck</button>
+      <button type="button" class="btn btn-ghost settings-close" id="settingsClose">Done</button>
+    </aside>
+
+    <section class="onboarding" id="onboarding">
+      <div class="onboarding-step" id="stepMode">
+        <h2>How are you picking?</h2>
+        <p class="onboarding-hint">Solo for yourself, or group mode to find what everyone wants to watch.</p>
+        <div class="choice-grid">
+          <button type="button" class="choice-card" data-play-mode="solo">
+            <span class="choice-icon" aria-hidden="true">🎟️</span>
+            <span class="choice-label">Just me</span>
+          </button>
+          <button type="button" class="choice-card" data-play-mode="group">
+            <span class="choice-icon" aria-hidden="true">👥</span>
+            <span class="choice-label">Group / couple</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="onboarding-step" id="stepGroup" hidden>
+        <h2>Who's watching?</h2>
+        <p class="onboarding-hint">Everyone swipes the same deck. We reveal titles you all liked.</p>
+
+        <label class="group-label" for="groupPlayerCount">How many people?</label>
+        <select class="group-select" id="groupPlayerCount" aria-label="Number of players">
+          <option value="2">2 people</option>
+          <option value="3">3 people</option>
+          <option value="4">4 people</option>
+        </select>
+
+        <div class="group-names" id="groupPlayerNames"></div>
+
+        <fieldset class="setting-group group-play-style">
+          <legend>How to play</legend>
+          <div class="theme-options" role="radiogroup" aria-label="Group play style">
+            <label class="theme-chip">
+              <input type="radio" name="groupPlayStyle" value="pass" checked>
+              <span>Pass the phone</span>
+            </label>
+            <label class="theme-chip">
+              <input type="radio" name="groupPlayStyle" value="room">
+              <span>Own phones (room code)</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="group-room-panel" id="groupRoomJoinPanel" hidden>
+          <p class="onboarding-hint">The host must create the room first (they’ll see a code in the lobby). Then enter that code here.</p>
+          <label class="group-label" for="groupJoinCode">Room code</label>
+          <input class="group-input" id="groupJoinCode" type="text" maxlength="8" placeholder="e.g. AB12CD" autocomplete="off" autocapitalize="characters">
+          <label class="group-label" for="groupJoinName">Your name</label>
+          <input class="group-input" id="groupJoinName" type="text" maxlength="20" placeholder="Alex">
+          <button type="button" class="btn btn-secondary" id="groupJoinBtn">Join room</button>
+          <p class="group-room-status" id="groupJoinStatus" hidden></p>
+        </div>
+
+        <button type="button" class="btn btn-secondary" id="groupContinueBtn">Continue</button>
+        <button type="button" class="btn btn-ghost back-btn" id="backToMode">← Back</button>
+      </div>
+
+      <div class="onboarding-step" id="stepType" hidden>
+        <h2>What do you want to watch?</h2>
+        <p class="onboarding-hint">Pick one — we’ll show real titles with posters (internet needed for images).</p>
+        <div class="choice-grid">
+          <button type="button" class="choice-card" data-type="movie">
+            <span class="choice-icon" aria-hidden="true">🎬</span>
+            <span class="choice-label">Movie</span>
+          </button>
+          <button type="button" class="choice-card" data-type="show">
+            <span class="choice-icon" aria-hidden="true">📺</span>
+            <span class="choice-label">TV Show</span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-ghost back-btn" id="backToGroupFromType">← Back</button>
+      </div>
+
+      <div class="onboarding-step" id="stepGenre" hidden>
+        <h2 id="genrePromptTitle">Pick a genre</h2>
+        <p class="onboarding-hint" id="genrePromptHint"></p>
+        <div class="choice-grid choice-grid--genres" id="genreChoices"></div>
+        <button type="button" class="btn btn-ghost back-btn" id="backToType">← Back</button>
+      </div>
+    </section>
+
+    <section class="group-handoff" id="groupHandoff" hidden>
+      <div class="group-handoff-card">
+        <p class="group-handoff-emoji" aria-hidden="true">📱</p>
+        <h2>Pass the phone</h2>
+        <p class="group-handoff-name">Next up: <strong id="handoffPlayerName">Player 2</strong></p>
+        <p class="group-handoff-hint">Swipe with your own taste — no peeking at earlier picks!</p>
+        <button type="button" class="btn btn-secondary" id="handoffReadyBtn">I'm ready to swipe</button>
+      </div>
+    </section>
+
+    <section class="group-lobby" id="groupLobby" hidden>
+      <h2 class="group-lobby-title">Group room</h2>
+      <p class="group-lobby-code">Share this code: <strong id="roomCodeDisplay">------</strong></p>
+      <button type="button" class="btn btn-ghost group-copy-btn" id="copyRoomCodeBtn">Copy code</button>
+      <p class="group-lobby-hint" id="roomLobbyHint">Waiting for friends to join…</p>
+      <ul class="group-lobby-players" id="roomPlayerList"></ul>
+      <button type="button" class="btn btn-secondary" id="roomStartBtn" hidden>Start swiping</button>
+      <button type="button" class="btn btn-ghost back-btn" id="roomLobbyCancel">Cancel</button>
+    </section>
+
+    <section class="group-results" id="groupResults" hidden>
+      <h2 class="group-results-title" id="groupResultsTitle">It's a match!</h2>
+      <p class="group-results-sub" id="groupResultsSub"></p>
+      <ul class="group-match-list" id="groupMatchList"></ul>
+      <div class="group-almost" id="groupAlmostSection" hidden>
+        <h3>Popular picks</h3>
+        <p class="onboarding-hint">Liked by some of you — worth a debate?</p>
+        <ul class="group-match-list group-almost-list" id="groupAlmostList"></ul>
+      </div>
+      <button type="button" class="btn btn-secondary" id="groupSaveMatchesBtn">Save matches to watch list</button>
+      <button type="button" class="btn btn-ghost" id="groupPlayAgainBtn">New group session</button>
+      <button type="button" class="btn btn-ghost" id="groupExitBtn">Back to solo mode</button>
+    </section>
+
+    <main class="main" id="swipeMain" hidden>
+      <p class="group-player-banner" id="groupPlayerBanner" hidden>
+        <span id="groupPlayerBannerText">Alex's turn</span>
+      </p>
+      <section class="stats-bar" aria-live="polite">
+        <span><strong id="remainingCount">0</strong> left in deck</span>
+        <span id="statsWatchlistWrap"><strong id="watchlistCount">0</strong> on your list</span>
+      </section>
+
+      <div class="card-stage" id="cardStage">
+        <p class="empty-state" id="emptyState" hidden>
+          You’ve seen everything in this deck! Change your choices in settings or shuffle for more picks.
+        </p>
+        <article class="movie-card" id="movieCard" hidden>
+          <div class="card-poster" id="cardPoster">
+            <img class="card-poster-img" id="cardPosterImg" src="" alt="">
+            <div class="card-poster-fallback" id="cardPosterFallback" hidden></div>
+          </div>
+          <div class="card-body">
+            <span class="card-type" id="cardType"></span>
+            <h2 class="card-title" id="cardTitle"></h2>
+            <p class="card-meta" id="cardMeta"></p>
+            <p class="card-blurb" id="cardBlurb"></p>
+            <p class="card-long-blurb" id="cardLongBlurb" hidden></p>
+            <p class="card-tap-hint" id="cardTapHint">Tap the card for more details</p>
+            <div class="card-tags" id="cardTags"></div>
+          </div>
+          <div class="swipe-hint swipe-hint--nope" aria-hidden="true">PASS</div>
+          <div class="swipe-hint swipe-hint--like" aria-hidden="true">WATCH</div>
+        </article>
+      </div>
+
+      <div class="actions" id="actionButtons">
+        <button type="button" class="action-btn action-btn--nope" id="btnNope" aria-label="Pass on this title">
+          <span aria-hidden="true">✕</span>
+        </button>
+        <button type="button" class="action-btn action-btn--undo" id="btnUndo" aria-label="Undo last swipe" disabled>
+          <span aria-hidden="true">↩</span>
+        </button>
+        <button type="button" class="action-btn action-btn--like" id="btnLike" aria-label="Add to watch list">
+          <span aria-hidden="true">♥</span>
+        </button>
+      </div>
+    </main>
+
+    <section class="watchlist" id="watchlistSection">
+      <button type="button" class="watchlist-toggle" id="watchlistToggle" aria-expanded="false">
+        <span>Your watch list</span>
+        <span class="chevron" aria-hidden="true">▼</span>
+      </button>
+      <ul class="watchlist-items" id="watchlistItems" hidden></ul>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <div class="popcorn-overlay" id="popcornOverlay" hidden aria-hidden="true">
+      <div class="popcorn-burst" aria-hidden="true">
+        <span>🍿</span><span>🍿</span><span>🍿</span><span>🍿</span><span>🍿</span>
+      </div>
+      <div class="popcorn-card">
+        <p class="popcorn-emoji" aria-hidden="true">🍿</p>
+        <h3 class="popcorn-title">Grab your popcorn!</h3>
+        <p class="popcorn-text" id="popcornText">Added to your watch list</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
